@@ -49,9 +49,20 @@ ffmpeg -v error -i fixtures/clip-a.mkv -i fixtures/clip-b.mkv \
     [av][aa][bv][ba]concat=n=2:v=1:a=1[v][a]
   ' \
   -map '[v]' -map '[a]' -fps_mode passthrough \
-  -c:v libvpx -crf 30 -b:v 0 -auto-alt-ref 0 -c:a pcm_s16le "$proof_dir/reference.mkv"
+  -c:v libvpx -threads:v 1 -crf 30 -b:v 0 -auto-alt-ref 0 -c:a pcm_s16le "$proof_dir/reference.mkv"
 python3 scripts/verify-export.py "$proof_dir/reference.mkv"
 ```
+
+The [reference frame MD5s](../fixtures/libvpx-reference.framemd5) cover all 120 decoded YUV420P video frames from this cut. They were generated with FFmpeg 9.0.2 and libvpx 1.17.0. Regenerate the manifest from the same reference build and compare it with the committed file.
+
+```sh
+ffmpeg -v error -c:v libvpx -threads:v 1 -i "$proof_dir/reference.mkv" \
+  -map 0:v:0 -fps_mode passthrough -pix_fmt yuv420p -fflags +bitexact \
+  -f framemd5 "$proof_dir/libvpx-reference.framemd5"
+cmp fixtures/libvpx-reference.framemd5 "$proof_dir/libvpx-reference.framemd5"
+```
+
+Use the frame-ID and PCM checker for browser exports. WebCodecs can produce different decoded pixels from the libvpx reference while preserving the same edit.
 
 Remuxing all of clip A gives a four-second file with the right frame and sample counts but the wrong content. The checker should exit with status 1 and report `video frame 0 is A0, expected A30`.
 
