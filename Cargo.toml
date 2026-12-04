@@ -1,0 +1,14 @@
+[package]
+name = "spliceworks"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "A frame-accurate browser video editor and compact Rust media engine"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

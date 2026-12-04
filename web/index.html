@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#191a17">
+    <title>SpliceWorks — video edit</title>
+    <link rel="stylesheet" href="./style.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-lockup" aria-label="SpliceWorks">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span class="brand-name">SpliceWorks</span>
+        </div>
+
+        <div class="project-name" aria-live="polite">
+          <span class="project-indicator" aria-hidden="true"></span>
+          <span id="project-name">Untitled edit</span>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="demo-button" class="button button-quiet" type="button" disabled>
+            Load demo
+          </button>
+          <button id="export-button" class="button button-export" type="button" disabled>
+            <span class="export-glyph" aria-hidden="true">↓</span>
+            Export MKV
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace" aria-label="Video editing workspace">
+        <aside class="panel source-panel" aria-labelledby="sources-heading">
+          <div class="panel-heading">
+            <div>
+              <h1 id="sources-heading">Sources</h1>
+              <p class="panel-subtitle">Matroska video</p>
+            </div>
+            <span id="source-count" class="count-badge" aria-label="Imported source count">0 / 2</span>
+          </div>
+
+          <input id="file-input" class="visually-hidden" type="file" accept=".mkv,video/x-matroska" multiple tabindex="-1" aria-label="Choose Matroska video files">
+          <button id="import-button" class="button button-import" type="button" disabled>
+            <span aria-hidden="true">＋</span>
+            Import clips
+          </button>
+          <p class="field-help">Import up to two MKV files. Imported clips are added to the end of the timeline.</p>
+
+          <ul id="source-list" class="source-list" aria-label="Imported clips"></ul>
+
+          <div class="panel-footer">
+            <button id="clear-button" class="button button-text" type="button" disabled>Clear project</button>
+          </div>
+        </aside>
+
+        <section class="panel preview-panel" aria-labelledby="preview-heading">
+          <div class="preview-heading">
+            <div>
+              <h2 id="preview-heading">Preview</h2>
+              <p id="preview-meta" class="panel-subtitle">Waiting for clips</p>
+            </div>
+            <span id="preview-source-frame" class="mono readout">—</span>
+          </div>
+
+          <div class="preview-frame" id="preview-frame">
+            <canvas id="preview-canvas" width="1280" height="720" aria-label="Current video frame" role="img"></canvas>
+            <div id="preview-placeholder" class="preview-placeholder">
+              <span class="placeholder-mark" aria-hidden="true">
+                <svg viewBox="0 0 36 36" focusable="false">
+                  <rect x="3.5" y="6.5" width="29" height="23" rx="2"></rect>
+                  <path d="m15 13 8 5-8 5z"></path>
+                  <path d="M8 3.5v3M14 3.5v3M20 3.5v3M26 3.5v3"></path>
+                </svg>
+              </span>
+              <strong id="preview-placeholder-title">No timeline yet</strong>
+              <span id="preview-placeholder-note">Import an MKV clip or load the demo to begin.</span>
+            </div>
+          </div>
+
+          <div class="transport-row">
+            <button id="previous-frame-button" class="button button-transport" type="button" disabled aria-label="Go to previous frame">
+              <span aria-hidden="true">‹</span>
+              <span>Frame back</span>
+            </button>
+            <label class="playhead-control" for="playhead-input">
+              <span class="visually-hidden">Timeline playhead</span>
+              <input id="playhead-input" type="range" min="0" max="0" step="1" value="0" disabled aria-describedby="playhead-timecode">
+            </label>
+            <output id="playhead-timecode" class="mono timecode" for="playhead-input">00:00:00:00</output>
+            <button id="next-frame-button" class="button button-transport" type="button" disabled aria-label="Go to next frame">
+              <span>Frame forward</span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
+          <div class="preview-status-row">
+            <p id="status-message" class="status-message" role="status" aria-live="polite" aria-atomic="true">Starting local media engine…</p>
+            <progress id="export-progress" class="export-progress" max="1" value="0" hidden aria-label="Export progress"></progress>
+          </div>
+          <p id="error-message" class="error-message" role="alert" hidden></p>
+        </section>
+
+        <aside class="panel inspector-panel" aria-labelledby="inspector-heading">
+          <div class="panel-heading">
+            <div>
+              <h2 id="inspector-heading">Selected segment</h2>
+              <p id="inspector-source" class="panel-subtitle">No segment selected</p>
+            </div>
+          </div>
+
+          <div id="inspector-empty" class="inspector-empty">
+            <p>Select a timeline segment to change its range or position.</p>
+          </div>
+
+          <div id="segment-controls" hidden>
+            <div class="range-fields">
+              <div class="number-field">
+                <label for="clip-in">In frame</label>
+                <input id="clip-in" type="number" min="0" step="1" inputmode="numeric" disabled>
+              </div>
+              <div class="number-field">
+                <label for="clip-out">Out frame</label>
+                <input id="clip-out" type="number" min="1" step="1" inputmode="numeric" disabled>
+              </div>
+            </div>
+            <p class="field-help range-help">Out frame is exclusive. All edits use 30 fps.</p>
+
+            <button id="split-button" class="button button-secondary full-width" type="button" disabled>Split at playhead</button>
+            <div class="position-actions">
+              <button id="move-left-button" class="button button-secondary" type="button" disabled>Move left</button>
+              <button id="move-right-button" class="button button-secondary" type="button" disabled>Move right</button>
+            </div>
+            <button id="delete-button" class="button button-danger full-width" type="button" disabled>Delete segment</button>
+          </div>
+        </aside>
+
+        <section class="panel timeline-panel" aria-labelledby="timeline-heading">
+          <div class="timeline-heading">
+            <div>
+              <h2 id="timeline-heading">Timeline</h2>
+              <p id="timeline-summary" class="panel-subtitle">Add a clip to start editing.</p>
+            </div>
+            <span class="timeline-rate mono">30 fps</span>
+          </div>
+          <div id="timeline-ruler" class="timeline-ruler" aria-hidden="true"></div>
+          <div class="timeline-lane">
+            <div id="timeline-track" class="timeline-track" role="group" aria-label="Timeline segments" hidden></div>
+            <div id="timeline-empty" class="timeline-empty">Segments appear here in export order.</div>
+            <div id="playhead-marker" class="playhead-marker" aria-hidden="true" hidden></div>
+          </div>
+          <div class="timeline-footer">
+            <span>Drag the playhead with the slider above.</span>
+            <span>In is inclusive. Out is exclusive.</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
